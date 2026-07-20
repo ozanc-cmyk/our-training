@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Ensures proper scaling on iPhone; user-scalable=no locks the zoom -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+
+  <!-- PWA: tells Safari this is a web app -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Our Training" />
+
+  <!-- Theme color for browser chrome -->
+  <meta name="theme-color" content="#0f1117" />
+
+  <!-- SEO -->
+  <title>Our Training Tracker</title>
+  <meta name="description" content="Personal training tracker for Begüm and Ozan — logs weights, yoga, BJJ, and cardio with Push/Pull rotation and weekly progress." />
+
+  <!-- Apple Touch Icon (shown on Home Screen when added via Safari) -->
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- App stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════
+       BOTTOM NAVIGATION BAR
+       Fixed at bottom; one button per screen.
+  ════════════════════════════════════════════════════ -->
+  <nav id="bottom-nav" role="navigation" aria-label="Main navigation">
+    <button class="nav-btn active" id="nav-home" data-screen="home" aria-label="Home">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" id="nav-calendar" data-screen="calendar" aria-label="Calendar">
+      <span class="nav-icon">📅</span>
+      <span>Calendar</span>
+    </button>
+    <button class="nav-btn" id="nav-history" data-screen="history" aria-label="History">
+      <span class="nav-icon">📋</span>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" id="nav-settings" data-screen="settings" aria-label="Settings">
+      <span class="nav-icon">⚙️</span>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN: HOME
+       Profile switcher, weekly progress, achievement card,
+       next session banner, and four activity buttons.
+  ════════════════════════════════════════════════════ -->
+  <section id="screen-home" class="screen active" role="main">
+
+    <!-- Profile Switcher -->
+    <div id="profile-switcher" role="group" aria-label="Profile selection">
+      <button class="profile-btn active" id="btn-profile-begum" data-profile="begum">Begüm</button>
+      <button class="profile-btn"        id="btn-profile-ozan"  data-profile="ozan">Ozan</button>
+    </div>
+
+    <!-- Achievement card — shown only when a perfect week/month exists -->
+    <div id="achievement-card" role="status" aria-live="polite">
+      <span class="achieve-emoji" id="achieve-emoji"></span>
+      <div class="achieve-title"  id="achieve-title"></div>
+      <div class="achieve-body"   id="achieve-body"></div>
+    </div>
+
+    <!-- Weekly Progress -->
+    <div class="section-label">This Week</div>
+    <div class="card" id="weekly-progress-card">
+      <div class="flex-between mb-8">
+        <span id="weekly-days-label" class="bold">0 / 4 days</span>
+        <span id="weekly-streak-badge" class="streak-badge" style="display:none">🔥 <span id="streak-count">0</span> week streak</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="weekly-progress-bar" style="width:0%"></div>
+      </div>
+      <div class="text-secondary mt-8" id="weekly-dates-label"></div>
+    </div>
+
+    <!-- Next Push/Pull Banner -->
+    <div class="next-session-banner" id="next-session-banner">
+      <span class="ns-icon">🏋️</span>
+      <div>
+        <div class="ns-label">Next Weights Session</div>
+        <div class="ns-value" id="next-session-value">Push</div>
+      </div>
+    </div>
+
+    <!-- Section label -->
+    <div class="section-label">Log Activity</div>
+
+    <!-- Four large activity buttons -->
+    <div id="activity-grid" role="group" aria-label="Log activity">
+      <button class="activity-btn" id="btn-activity-weights" data-activity="weights">
+        <span class="act-icon">🏋️</span>
+        <span>Weights</span>
+      </button>
+      <button class="activity-btn" id="btn-activity-yoga" data-activity="yoga">
+        <span class="act-icon">🧘</span>
+        <span>Yoga</span>
+      </button>
+      <button class="activity-btn" id="btn-activity-bjj" data-activity="bjj">
+        <span class="act-icon">🥋</span>
+        <span>BJJ</span>
+      </button>
+      <button class="activity-btn" id="btn-activity-cardio" data-activity="cardio">
+        <span class="act-icon">🏃</span>
+        <span>Cardio</span>
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN: CALENDAR
+       Month view with colored training days.
+  ════════════════════════════════════════════════════ -->
+  <section id="screen-calendar" class="screen" role="main">
+
+    <div class="cal-header">
+      <button class="cal-nav-btn" id="cal-prev" aria-label="Previous month">‹</button>
+      <h2 class="cal-month-label" id="cal-month-label">July 2026</h2>
+      <button class="cal-nav-btn" id="cal-next" aria-label="Next month">›</button>
+    </div>
+
+    <!-- 7-column day-name header row + date cells -->
+    <div class="cal-grid" id="cal-grid" role="grid" aria-label="Calendar"></div>
+
+    <!-- Detail panel for the tapped day -->
+    <div id="day-detail" aria-live="polite"></div>
+
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN: HISTORY
+       Scrollable list of past training days.
+  ════════════════════════════════════════════════════ -->
+  <section id="screen-history" class="screen" role="main">
+    <h2 class="mb-12">Training History</h2>
+    <div id="history-list"></div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN: SETTINGS
+  ════════════════════════════════════════════════════ -->
+  <section id="screen-settings" class="screen" role="main">
+    <h2 class="mb-12">Settings</h2>
+
+    <!-- Weekly targets -->
+    <div class="section-label">Weekly Targets</div>
+    <div class="card">
+      <div class="settings-row">
+        <span class="settings-label">Begüm's target</span>
+        <div class="stepper" role="group" aria-label="Begüm weekly target">
+          <button class="stepper-btn" id="begum-target-minus" aria-label="Decrease">−</button>
+          <span class="stepper-val" id="begum-target-val">3</span>
+          <button class="stepper-btn" id="begum-target-plus"  aria-label="Increase">+</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Ozan's target</span>
+        <div class="stepper" role="group" aria-label="Ozan weekly target">
+          <button class="stepper-btn" id="ozan-target-minus" aria-label="Decrease">−</button>
+          <span class="stepper-val" id="ozan-target-val">4</span>
+          <button class="stepper-btn" id="ozan-target-plus"  aria-label="Increase">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Push template -->
+    <div class="section-label">Push Exercises</div>
+    <div class="card" id="push-template-list"></div>
+    <button class="btn btn-secondary mt-8" id="btn-add-push">＋ Add Push Exercise</button>
+
+    <!-- Pull template -->
+    <div class="section-label">Pull Exercises</div>
+    <div class="card" id="pull-template-list"></div>
+    <button class="btn btn-secondary mt-8" id="btn-add-pull">＋ Add Pull Exercise</button>
+
+    <!-- Backup -->
+    <div class="section-label">Backup</div>
+    <div class="card">
+      <div class="settings-row">
+        <span class="settings-label">Export data as JSON</span>
+        <button class="btn btn-secondary btn-sm" id="btn-export">Export</button>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Import from JSON backup</span>
+        <label class="btn btn-secondary btn-sm" for="import-file-input" style="cursor:pointer">Import</label>
+        <!-- Hidden file input; triggered by the label above -->
+        <input type="file" id="import-file-input" accept=".json" style="display:none" />
+      </div>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="section-label">Danger Zone</div>
+    <div class="card">
+      <div class="settings-row">
+        <span class="settings-label" style="color:var(--rose)">Clear all data</span>
+        <button class="btn btn-danger btn-sm" id="btn-clear-all">Clear</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       FULL-SCREEN PANEL: WEIGHTS SESSION
+       Shown when user taps the Weights activity button.
+  ════════════════════════════════════════════════════ -->
+  <div id="panel-weights" class="panel-overlay" role="dialog" aria-modal="true" aria-label="Log weights session">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="weights-panel-title">Weights</div>
+        <div class="text-secondary" id="weights-panel-date"></div>
+      </div>
+      <button class="panel-close-btn" id="weights-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-body">
+      <!-- Program badge -->
+      <div class="flex-row mb-12">
+        <span id="weights-program-badge" class="pill pill-weights">Push</span>
+        <span class="text-secondary" style="font-size:0.8rem">Today's program</span>
+      </div>
+
+      <!-- Exercise rows inserted here by JS -->
+      <div id="weights-exercises-list"></div>
+
+      <div class="mt-16">
+        <button class="btn btn-primary" id="weights-save-btn">💾 Save Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       FULL-SCREEN PANEL: QUICK ACTIVITY (Yoga / BJJ / Cardio)
+       Minimal panel: just confirm and save.
+  ════════════════════════════════════════════════════ -->
+  <div id="panel-quick" class="panel-overlay" role="dialog" aria-modal="true" aria-label="Log activity">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="quick-panel-title">Yoga</div>
+        <div class="text-secondary" id="quick-panel-date"></div>
+      </div>
+      <button class="panel-close-btn" id="quick-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="empty-state">
+        <span class="empty-icon" id="quick-panel-icon">🧘</span>
+        <p id="quick-panel-msg">Ready to log today's session?</p>
+      </div>
+      <div class="mt-16">
+        <button class="btn btn-primary" id="quick-save-btn">💾 Save Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       FULL-SCREEN PANEL: ADD / EDIT EXERCISE TEMPLATE
+  ════════════════════════════════════════════════════ -->
+  <div id="panel-exercise-form" class="panel-overlay" role="dialog" aria-modal="true" aria-label="Exercise form">
+    <div class="panel-header">
+      <div class="panel-title" id="exercise-form-title">Add Exercise</div>
+      <button class="panel-close-btn" id="exercise-form-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-body">
+      <!-- Hidden fields store which program and which exercise (if editing) -->
+      <input type="hidden" id="exercise-form-program" value="push" />
+      <input type="hidden" id="exercise-form-id"      value="" />
+
+      <div class="form-group">
+        <label class="form-label" for="exercise-name-input">Exercise Name</label>
+        <input class="form-input" id="exercise-name-input" type="text" placeholder="e.g. Bench Press" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="exercise-sets-input">Sets</label>
+        <input class="form-input" id="exercise-sets-input" type="number" min="1" max="10" value="4" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="exercise-reps-input">Reps</label>
+        <input class="form-input" id="exercise-reps-input" type="number" min="1" max="30" value="8" />
+      </div>
+
+      <button class="btn btn-primary" id="exercise-form-save-btn">Save Exercise</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       CONFIRM DIALOG (for destructive actions)
+  ════════════════════════════════════════════════════ -->
+  <div id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="confirm-box">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p  id="confirm-message">This cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+        <button class="btn btn-danger"    id="confirm-ok-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" role="alert" aria-live="assertive"></div>
+
+  <!-- App logic -->
+  <script src="app.js"></script>
+</body>
+</html>
